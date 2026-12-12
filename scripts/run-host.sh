@@ -13,48 +13,54 @@ fi
 if [[ -d /run/host/usr && -x /usr/bin/steam-runtime-launch-client ]]; then
   exec /usr/bin/steam-runtime-launch-client --alongside-steam \
     --directory="$script_dir" --pass-env=STEAM_ROOT --pass-env=PROTON_ROOT \
-    --pass-env=XDG_STATE_HOME -- "$script_dir/$(basename -- "${BASH_SOURCE[0]}")" "$@"
+    --pass-env=STEAM_API_DLL --pass-env=XDG_STATE_HOME -- "$script_dir/$(basename -- "${BASH_SOURCE[0]}")" "$@"
 fi
 
-steam_root=${STEAM_ROOT:-"$HOME/.local/share/Steam"}
-proton_root=${PROTON_ROOT:-"$steam_root/steamapps/common/Proton - Experimental/files"}
-prefix_dir="$steam_root/steamapps/compatdata/2370570/pfx"
-standable_dir="$steam_root/steamapps/common/Standable Full Body Estimation"
+# Installed layout: steam-paths.sh, standable-linux.conf and standable-host.exe sit next
+# to this script. From a checkout, steam-paths.sh is beside it and the host is in build/.
+# shellcheck source=steam-paths.sh
+source "$script_dir/steam-paths.sh"
+if [[ -f "$script_dir/standable-linux.conf" ]]; then
+  # shellcheck source=/dev/null
+  source "$script_dir/standable-linux.conf"
+fi
 
-# Installed layout keeps the host exe next to this script; the repo build path
-# is the fallback when run from a checkout.
+standable_dir=$(sp_standable_dir) || { printf 'Standable is not installed.\n' >&2; exit 1; }
+prefix_dir=$(sp_prefix) || {
+  printf 'Standable has no Proton prefix yet; launch it once from Steam.\n' >&2
+  exit 1
+}
+# The host shares the GUI's wineserver, so it must run the Proton build Steam uses for
+# the GUI. Detect it on every launch; the install-time value is only a fallback.
+proton_root=$(sp_proton_root) || proton_root=${PROTON_ROOT_DEFAULT:-}
+if [[ -z "$proton_root" || ! -x "$proton_root/bin/wine" ]]; then
+  printf 'No usable Proton build found.\n' >&2
+  exit 1
+fi
+
 host_exe="$script_dir/standable-host.exe"
 if [[ ! -f "$host_exe" ]]; then
   project_dir=$(cd -- "$script_dir/.." && pwd)
   host_exe="$project_dir/build/standable-host.exe"
+  [[ -f "$host_exe" ]] || "$project_dir/scripts/build.sh"
 fi
 
-if [[ ! -f "$host_exe" ]]; then
-  project_dir=$(cd -- "$script_dir/.." && pwd)
-  "$project_dir/scripts/build.sh"
-fi
-
-steam_api=''
-preferred="$steam_root/steamapps/common/MOTORSLICE/Engine/Binaries/ThirdParty/Steamworks/Steamv161/Win64/steam_api64.dll"
-if [[ -f "$preferred" ]]; then
-  steam_api=$preferred
-else
-  while IFS= read -r -d '' candidate; do
-    if objdump -p "$candidate" 2>/dev/null | grep -q 'SteamInternal_SteamAPI_Init'; then
-      steam_api=$candidate
-      break
-    fi
-  done < <(find "$steam_root/steamapps/common" -type f -iname steam_api64.dll -print0)
+steam_api=$(sp_find_steam_api) || steam_api=''
+if [[ -z "$steam_api" && -n "${STEAM_API_DLL:-}" ]]; then
+  # The configured copy is gone (its game was uninstalled); search again.
+  steam_api=$(STEAM_API_DLL='' sp_find_steam_api) || steam_api=''
 fi
 if [[ -z "$steam_api" ]]; then
   printf 'No compatible steam_api64.dll was found in installed Steam games.\n' >&2
+  printf 'Re-run install.sh with --steam-api /path/to/steam_api64.dll.\n' >&2
   exit 1
 fi
 
-to_wine_path() {
-  local path=$1
-  printf 'Z:%s' "${path//\//\\}"
-}
+if [[ "${1:-}" == "--dry-run" ]]; then
+  printf 'Standable: %s\nPrefix: %s\nProton: %s\nHost: %s\nSteam API: %s\n' \
+    "$standable_dir" "$prefix_dir" "$proton_root" "$host_exe" "$steam_api"
+  exit 0
+fi
 
 exec 9>"$state_dir/host.lock"
 if ! flock -n 9; then
@@ -109,13 +115,13 @@ export WINEFSYNC=1
 export SteamAppId=2370570
 export SteamGameId=2370570
 export STANDABLE_STEAM_API_DIR
-STANDABLE_STEAM_API_DIR=$(to_wine_path "$(dirname -- "$steam_api")")
+STANDABLE_STEAM_API_DIR=$(sp_to_wine_path "$(dirname -- "$steam_api")")
 export STANDABLE_DRIVER_DLL
-STANDABLE_DRIVER_DLL=$(to_wine_path "$standable_dir/bin/win64/driver_standable.dll")
+STANDABLE_DRIVER_DLL=$(sp_to_wine_path "$standable_dir/bin/win64/driver_standable.dll")
 
 printf 'Using Steam API: %s\n' "$steam_api"
 printf 'Starting Standable estimator host; stop with Ctrl+C.\n'
-"$proton_root/bin/wine" "$(to_wine_path "$host_exe")" >>"$state_dir/host.log" 2>&1 &
+"$proton_root/bin/wine" "$(sp_to_wine_path "$host_exe")" >>"$state_dir/host.log" 2>&1 &
 host_pid=$!
 if [[ "${1:-}" == "--auto" ]]; then
   # Standable can be restarted without restarting SteamVR: when its GUI exits, stop the

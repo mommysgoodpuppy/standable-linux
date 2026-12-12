@@ -13,8 +13,14 @@ driver under Proton and feeds its trackers into native SteamVR.
   (`standable-host.exe`, built with zig as a cross-compiler). `include/bridge_protocol.hpp`: UDP
   protocol shared by both sides. `tools/`: native OpenVR device inspector. `scripts/`: build,
   install, launch and restart helpers.
-- Build: `./scripts/build.sh` (needs cmake, ninja, zig, OpenVR headers/library). Install:
-  `./scripts/install.sh`. Output goes to `build/`, which is ignored.
+- `scripts/steam-paths.sh`: shared detection of Steam libraries, Standable, its prefix, Proton
+  and a compatible `steam_api64.dll`. Installed next to `run-host.sh`; never hard-code paths.
+- Build: `./scripts/build.sh` (zig only; vendored header in `third_party/openvr`; the `.so`
+  targets glibc 2.31 and exports only `HmdDriverFactory`). Package: `./scripts/package.sh`
+  (bumps nothing; version is in `VERSION`). Check: `./scripts/doctor.sh`,
+  `run-host.sh --dry-run`. Output goes to `build/` and `dist/`, both ignored.
+- Test install changes against a fake Steam tree via `STEAM_ROOT` (see `steam-paths.sh`
+  overrides) before touching the live install.
 - Never commit or redistribute Standable binaries, Steamworks binaries (`steam_api64.dll`),
   account IDs, hardware serials or calibration data.
 - Installing touches the live Standable Steam install and its Proton prefix; do it with SteamVR

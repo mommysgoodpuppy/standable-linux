@@ -4,10 +4,17 @@
 # starts once the new GUI is up. Proxies report disconnected in between.
 set -euo pipefail
 
-app_id=2370570
-steam_bin=$(command -v steam)
-steam_root=${STEAM_ROOT:-"$HOME/.local/share/Steam"}
-proton_root=${PROTON_ROOT:-"$steam_root/steamapps/common/Proton - Experimental/files"}
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=steam-paths.sh
+source "$script_dir/steam-paths.sh"
+if [[ -f "$script_dir/standable-linux.conf" ]]; then
+  # shellcheck source=/dev/null
+  source "$script_dir/standable-linux.conf"
+fi
+app_id=$STANDABLE_APP_ID
+steam_bin=$(command -v steam) || { printf 'The steam command was not found.\n' >&2; exit 1; }
+prefix_dir=$(sp_prefix) || { printf 'Standable Proton prefix not found.\n' >&2; exit 1; }
+proton_root=$(sp_proton_root) || proton_root=${PROTON_ROOT_DEFAULT:?No Proton build found}
 
 # The Windows GUI process itself. Steam's reaper/Proton wrappers also mention
 # Standable.exe, but they wait for the prefix's wineserver, which the estimator host
@@ -26,7 +33,7 @@ wait_gui_exit() {
 # steam://stop does not reach a Proton app's Windows process, so close it from inside
 # its prefix: a normal close first (lets Standable save settings), then forced.
 prefix_taskkill() {
-  WINEPREFIX="$steam_root/steamapps/compatdata/$app_id/pfx" WINEDEBUG=-all \
+  WINEPREFIX="$prefix_dir" WINEDEBUG=-all \
     PATH="$proton_root/bin:/usr/bin:/bin" \
     LD_LIBRARY_PATH="$proton_root/lib/x86_64-linux-gnu:$proton_root/lib/i386-linux-gnu" \
     "$proton_root/bin/wine" taskkill "$@" /IM Standable.exe >/dev/null 2>&1 || true

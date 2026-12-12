@@ -1,5 +1,21 @@
 # Ignition migration assessment
 
+## Plan (2026-12-12)
+
+Goal: friends can install Standable on Linux. v1 (0.1.0) packages the working UDP bridge:
+path detection for any Steam library/Proton, portable zig-built binaries, installer,
+`doctor.sh`, release archive. v2 swaps the transport for Ignition once the separate-prefix
+test below passes; the installer/doctor front end stays.
+
+Re-checked against Ignition `1d455c7b` (2026-11-24): no Standable-relevant changes.
+`ignition.json` `wine_cmd` allows a custom launcher, but `HmdDriverFactory` blocks on the
+first RPC, so the server cannot simply wait for Standable's GUI. Approach for v2: a Windows
+loader DLL as Ignition's `driver_dll` that returns a provider immediately and loads
+`driver_standable.dll` once the GUI is running, plus a small native driver for linked-tracker
+hiding (Standable's pose hook only sees Ignition's proxy host, not other drivers' poses).
+Open question to test first: does the driver pass entitlement and reach the GUI when
+running in a separate Proton prefix?
+
 Reviewed against BnuuySolutions/Ignition main at commit
 `afd396f32890cb3c4939289f65d9d4df6e880d78` (2026-09-12).
 
