@@ -111,3 +111,9 @@ Needs [zig](https://ziglang.org/) (0.16 tested); nothing else.
 `./scripts/build.sh --tools` also builds `standable-list-devices`, a native OpenVR
 device inspector (needs cmake, ninja and the system OpenVR library). `run-host.sh
 --dry-run` prints the paths the launcher would use.
+
+## License
+
+MIT; see [`LICENSE`](LICENSE). `third_party/openvr/openvr_driver.h` is Valve's OpenVR
+header under its BSD-3-Clause license. Standable and Steamworks are not part of this
+project and are not redistributed.
