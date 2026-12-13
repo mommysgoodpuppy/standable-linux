@@ -47,7 +47,7 @@ included in this download.
    ```sh
    git clone https://github.com/mommysgoodpuppy/standable-linux
    cd standable-linux
-   git checkout v0.1.2          # or stay on main for the latest
+   git checkout v0.1.3          # or stay on main for the latest
    ./scripts/install.sh
    ```
 
