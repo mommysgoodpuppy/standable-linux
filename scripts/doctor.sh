@@ -7,9 +7,12 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=steam-paths.sh
 source "$script_dir/steam-paths.sh"
 
-pass() { printf '  [ok]   %s\n' "$*"; }
-warn() { printf '  [warn] %s\n' "$*"; }
-bad()  { printf '  [FAIL] %s\n' "$*"; }
+# Output from this script gets pasted into chats when asking for help, so the home
+# folder (which usually contains the user's name) is shown as ~.
+tilde() { local text="$*"; printf '%s' "${text//"$HOME"/\~}"; }
+pass() { printf '  [ok]   %s\n' "$(tilde "$*")"; }
+warn() { printf '  [warn] %s\n' "$(tilde "$*")"; }
+bad()  { printf '  [FAIL] %s\n' "$(tilde "$*")"; }
 
 printf 'Setup\n'
 if steam_root=$(sp_steam_root); then pass "Steam: $steam_root"; else bad 'Steam not found'; fi
@@ -58,6 +61,18 @@ else
   warn 'Not listed in openvrpaths.vrpath (install.sh registers it)'
 fi
 
+# Output from this script gets pasted into chats when asking for help. Hide Steam IDs,
+# device serials (Lighthouse LHR-… and any serial named in our tracker log lines) and
+# the home folder, which usually contains the user's name.
+redact() {
+  sed -E \
+    -e 's/7656119[0-9]{10}/<steam-id>/g' \
+    -e 's/LHR-[0-9A-Fa-f]{8}/<serial>/g' \
+    -e 's/(Hiding linked tracker )[^ ]+/\1<serial>/g' \
+    -e "s#${HOME//#/\\#}#~#g" \
+    -e 's/^/         /'
+}
+
 printf '\nRunning now\n'
 if pgrep -x vrserver >/dev/null; then pass 'SteamVR (vrserver)'; else warn 'SteamVR is not running'; fi
 if pgrep -f '^[A-Za-z]:\\.*\\Standable\.exe$' >/dev/null; then pass 'Standable window'; else warn 'Standable window is not open'; fi
@@ -65,14 +80,13 @@ if pgrep -f '[s]tandable-host\.exe' >/dev/null; then pass 'Estimator host'; else
 log="${steam_root:-/nonexistent}/logs/vrserver.txt"
 if [[ -f "$log" ]]; then
   last=$(grep -E 'Standable estimator host|Pose hook|Hiding linked tracker' "$log" | tail -n 3)
-  [[ -n "$last" ]] && printf '%s\n' "$last" | sed 's/^/         /'
+  [[ -n "$last" ]] && printf '%s\n' "$last" | redact
 fi
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/standable-linux"
 for name in launcher.log host.log; do
   if [[ -f "$state/$name" ]]; then
-    printf '\nLast lines of %s\n' "$state/$name"
-    # Steam IDs appear in host.log; keep them out of output people paste into chats.
-    tail -n 5 "$state/$name" | sed -E 's/7656119[0-9]{10}/<steam-id>/g; s/^/         /'
+    printf '\nLast lines of %s\n' "$(tilde "$state/$name")"
+    tail -n 5 "$state/$name" | redact
   fi
 done
