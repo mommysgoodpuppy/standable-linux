@@ -14,8 +14,11 @@ rm -rf "$stage"
 mkdir -p "$stage/prebuilt" "$stage/scripts" "$stage/third_party/openvr" "$project_dir/dist"
 install -m755 "$project_dir/build/release/driver_standable.so" "$stage/prebuilt/"
 install -m644 "$project_dir/build/release/standable-host.exe" "$stage/prebuilt/"
-# Debug info embeds build paths; release copies don't need it.
-llvm-strip --strip-debug "$stage/prebuilt/driver_standable.so" "$stage/prebuilt/standable-host.exe"
+# Debug info embeds build paths; release copies don't need it. Set LLVM_STRIP to pick
+# a specific llvm-strip (distros sometimes only ship versioned names like llvm-strip-18).
+strip_bin=${LLVM_STRIP:-$(command -v llvm-strip || true)}
+[[ -n "$strip_bin" ]] || { printf 'llvm-strip is required to package (set LLVM_STRIP).\n' >&2; exit 1; }
+"$strip_bin" --strip-debug "$stage/prebuilt/driver_standable.so" "$stage/prebuilt/standable-host.exe"
 for script in install.sh uninstall.sh doctor.sh run-host.sh restart-standable.sh; do
   install -m755 "$project_dir/scripts/$script" "$stage/scripts/"
 done

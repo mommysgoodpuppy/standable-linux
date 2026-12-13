@@ -28,12 +28,35 @@ included in this download.
 1. In Steam, launch Standable once, then close it. That creates its Proton prefix.
 2. Make sure you have done SteamVR Room Setup at least once.
 3. Close SteamVR.
-4. Unpack the release and run the installer:
+4. Install it, either from the release download or by building it yourself.
+
+   **Release download** (prebuilt, no compiler needed):
 
    ```sh
    tar xzf standable-linux-*.tar.gz
    cd standable-linux-*/
    ./scripts/install.sh
+   ```
+
+   **Build from source** (if you'd rather not run prebuilt binaries). The only thing you
+   need is [zig](https://ziglang.org/download/): your distro's package (`pacman -S zig`
+   on Arch) or the official download. Versions 0.15 to 0.17 build it; releases are built
+   with 0.16. A git checkout has no prebuilt files, so the installer compiles both parts
+   itself first:
+
+   ```sh
+   git clone https://github.com/mommysgoodpuppy/standable-linux
+   cd standable-linux
+   git checkout v0.1.2          # or stay on main for the latest
+   ./scripts/install.sh
+   ```
+
+   Release downloads from v0.1.3 on are built by GitHub Actions from this repo's
+   source, not on anyone's PC. To check that a download really came from that build,
+   run this with the [GitHub CLI](https://cli.github.com/):
+
+   ```sh
+   gh attestation verify standable-linux-*.tar.gz --repo mommysgoodpuppy/standable-linux
    ```
 
 5. Start SteamVR, then launch Standable from Steam as usual. The tracking engine starts by
@@ -106,7 +129,9 @@ Nothing in SteamVR or Standable is patched on disk. Design details and history a
 
 ## Building from source
 
-Needs [zig](https://ziglang.org/) (0.16 tested); nothing else.
+Needs [zig](https://ziglang.org/) (0.15 to 0.17 build it; releases use 0.16); nothing
+else. Everything is compiled from the sources in this repo plus Valve's OpenVR headers in
+`third_party/openvr`.
 
 ```sh
 ./scripts/build.sh      # build/release/driver_standable.so and standable-host.exe
