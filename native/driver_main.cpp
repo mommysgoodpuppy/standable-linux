@@ -99,10 +99,12 @@ void Hooked(vr::IVRServerDriverHost* self, uint32_t device, const vr::DriverPose
             captured[device].have = true;
         }
         if (hidden[device].load(std::memory_order_relaxed)) {
+            // Match Standable's own Windows detour: it only clears deviceIsConnected and
+            // keeps the pose valid. Also invalidating the pose left SteamVR seeing a
+            // motionless device, so after power.turnOffControllersTimeout (300 s) it put
+            // the hidden tracker in standby and the Lighthouse driver powered it off.
             vr::DriverPose_t masked = pose;
-            masked.poseIsValid = false;
             masked.deviceIsConnected = false;
-            masked.result = vr::TrackingResult_Uninitialized;
             next(self, device, masked, sizeof(masked));
             return;
         }

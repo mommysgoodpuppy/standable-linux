@@ -39,9 +39,15 @@ included in this download.
 5. Start SteamVR, then launch Standable from Steam as usual. The tracking engine starts by
    itself a few seconds after the Standable window opens.
 
-Standable's window will say SteamVR is **disconnected** and may warn about the **driver
-path** each time. Both are expected on Linux and harmless: dismiss the warning, and do
-not reinstall the driver from inside Standable. Calibrate and use it normally.
+Two things in Standable's window look like errors but are expected on Linux:
+
+- **"The SteamVR driver path is missing or incorrect!"** pops up each time Standable
+  starts. Click **Ignore**, not **Fix It!**. Standable runs under Proton and can't see
+  that the bridge registered its driver with your Linux SteamVR, so it thinks the
+  driver is missing. Nothing needs fixing.
+- The status says SteamVR is **disconnected**. Tracking still works.
+
+Calibrate and use it normally.
 
 Re-run `./scripts/install.sh` after you redo SteamVR Room Setup, so Standable's floor
 height stays right.

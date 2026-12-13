@@ -122,8 +122,8 @@ Installed. Next:
   1. Start SteamVR.
   2. Launch Standable from Steam as usual. Its tracking engine starts automatically
      once the Standable window is open.
-  3. Calibrate in Standable. Its "SteamVR disconnected" status and driver-path warning
-     are expected under Linux; dismiss them. Check ./scripts/doctor.sh if trackers
+  3. Calibrate in Standable. Its "SteamVR disconnected" status is expected under Linux,
+     and on the "driver path is missing or incorrect" popup click Ignore (not Fix It!). Check ./scripts/doctor.sh if trackers
      do not appear.
 
 Logs: \${XDG_STATE_HOME:-~/.local/state}/standable-linux/
